@@ -2,11 +2,13 @@ import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
-import { db, uploadedObjectsTable } from "@workspace/db";
+import { db, uploadedObjectsTable, uploadSlotsTable } from "@workspace/db";
 import {
   MAX_STORED_BYTES,
   MAX_STORED_OBJECTS,
   MAX_UPLOAD_BYTES,
+  MAX_VIEWER_STORED_BYTES,
+  MAX_VIEWER_STORED_OBJECTS,
   maxBytesForType,
   sniffMediaType,
   type SafeMediaType,
@@ -101,8 +103,9 @@ export async function restoreUploadsFromDatabase(): Promise<void> {
 }
 
 export class ObjectStorageService {
-  async createUploadSlot(): Promise<{ uploadPath: string; objectPath: string; objectId: string }> {
+  async createUploadSlot(ownerSub: string): Promise<{ uploadPath: string; objectPath: string; objectId: string }> {
     const objectId = randomUUID();
+    await db.insert(uploadSlotsTable).values({ id: objectId, ownerSub });
     return {
       objectId,
       objectPath: objectPathForId(objectId),
@@ -114,9 +117,18 @@ export class ObjectStorageService {
     objectId: string;
     data: Buffer;
     contentType: string;
+    ownerSub: string;
   }): Promise<string> {
-    const { objectId, data } = options;
+    const { objectId, data, ownerSub } = options;
     assertObjectId(objectId);
+
+    const [slot] = await db
+      .select()
+      .from(uploadSlotsTable)
+      .where(eq(uploadSlotsTable.id, objectId));
+    if (!slot || slot.ownerSub !== ownerSub) {
+      throw new ObjectNotFoundError();
+    }
     if (data.byteLength === 0) {
       throw Object.assign(new Error("Empty upload"), { status: 400 });
     }
@@ -142,6 +154,20 @@ export class ObjectStorageService {
       throw Object.assign(new Error("Upload storage quota exceeded"), { status: 413 });
     }
 
+    const [viewerUsage] = await db
+      .select({
+        objects: sql<number>`count(*)::int`,
+        bytes: sql<number>`coalesce(sum(${uploadedObjectsTable.byteSize}), 0)::int`,
+      })
+      .from(uploadedObjectsTable)
+      .where(eq(uploadedObjectsTable.ownerSub, ownerSub));
+    if (
+      (viewerUsage?.objects ?? 0) >= MAX_VIEWER_STORED_OBJECTS ||
+      (viewerUsage?.bytes ?? 0) + data.byteLength > MAX_VIEWER_STORED_BYTES
+    ) {
+      throw Object.assign(new Error("Upload storage quota exceeded"), { status: 413 });
+    }
+
     await ensureUploadDirs();
     const dest = diskPathForId(objectId);
     await writeFile(dest, data);
@@ -155,6 +181,7 @@ export class ObjectStorageService {
         contentType: sniffed,
         byteSize: data.byteLength,
         data,
+        ownerSub,
       })
       .onConflictDoUpdate({
         target: uploadedObjectsTable.id,
@@ -163,8 +190,11 @@ export class ObjectStorageService {
           contentType: sniffed,
           byteSize: data.byteLength,
           data,
+          ownerSub,
         },
       });
+
+    await db.delete(uploadSlotsTable).where(eq(uploadSlotsTable.id, objectId));
 
     return objectPath;
   }

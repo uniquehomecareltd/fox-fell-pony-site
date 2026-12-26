@@ -12,6 +12,7 @@ export const uploadedObjectsTable = pgTable("uploaded_objects", {
   contentType: text("content_type").notNull(),
   byteSize: integer("byte_size").notNull(),
   data: bytea("data").notNull(),
+  ownerSub: text("owner_sub"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

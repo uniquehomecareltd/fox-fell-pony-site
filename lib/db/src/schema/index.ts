@@ -12,3 +12,4 @@ export * from "./dressage-targets";
 export * from "./video-feedback";
 export * from "./yard-events";
 export * from "./uploaded-objects";
+export * from "./upload-slots";

@@ -3,6 +3,8 @@ export const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 export const MAX_UPLOAD_BYTES = MAX_VIDEO_BYTES;
 export const MAX_STORED_BYTES = 200 * 1024 * 1024;
 export const MAX_STORED_OBJECTS = 200;
+export const MAX_VIEWER_STORED_BYTES = 50 * 1024 * 1024;
+export const MAX_VIEWER_STORED_OBJECTS = 50;
 export const UPLOAD_WINDOW_MS = 10 * 60 * 1000;
 export const MAX_UPLOADS_PER_WINDOW = 30;
 

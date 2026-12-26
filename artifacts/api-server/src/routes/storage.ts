@@ -15,7 +15,10 @@ const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
 
 function viewerKey(res: Response): string {
-  return typeof res.locals.viewerKey === "string" ? res.locals.viewerKey : "anonymous";
+  if (typeof res.locals.viewerKey !== "string" || res.locals.viewerKey === "") {
+    throw Object.assign(new Error("unauthorized"), { status: 401 });
+  }
+  return res.locals.viewerKey;
 }
 
 router.post("/storage/uploads/request-url", async (req: Request, res: Response) => {
@@ -40,7 +43,7 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
       return;
     }
 
-    const slot = await objectStorageService.createUploadSlot();
+    const slot = await objectStorageService.createUploadSlot(viewerKey(res));
 
     res.json(
       RequestUploadUrlResponse.parse({
@@ -50,6 +53,11 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
       }),
     );
   } catch (error) {
+    const status = typeof error === "object" && error && "status" in error ? Number(error.status) : 500;
+    if (status === 401) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
     req.log.error({ err: error }, "Error generating upload URL");
     res.status(500).json({ error: "Failed to generate upload URL" });
   }
@@ -67,6 +75,7 @@ router.put(
         objectId,
         data: body,
         contentType,
+        ownerSub: viewerKey(res),
       });
       res.status(201).json({ objectPath });
     } catch (error) {
@@ -75,7 +84,7 @@ router.put(
         return;
       }
       const status = typeof error === "object" && error && "status" in error ? Number(error.status) : 500;
-      if (status === 400 || status === 413 || status === 415) {
+      if (status === 400 || status === 401 || status === 413 || status === 415) {
         res.status(status).json({ error: error instanceof Error ? error.message : "Upload failed" });
         return;
       }
