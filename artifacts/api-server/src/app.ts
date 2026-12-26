@@ -6,6 +6,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { ensureReady } from "./lib/ensure-ready";
+import { requireViewer } from "./lib/require-viewer";
 
 const app: Express = express();
 
@@ -40,6 +41,7 @@ app.use(async (_req, _res, next) => {
   }
 });
 
+app.use("/api", requireViewer);
 app.use("/api", router);
 
 function resolveStaticDir(): string | null {

@@ -9,9 +9,14 @@ import {
   ObjectStorageService,
   ObjectNotFoundError,
 } from "../lib/objectStorage";
+import { consumeUploadQuota, isAllowedDeclaredType } from "../lib/media";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
+
+function viewerKey(res: Response): string {
+  return typeof res.locals.viewerKey === "string" ? res.locals.viewerKey : "anonymous";
+}
 
 router.post("/storage/uploads/request-url", async (req: Request, res: Response) => {
   const parsed = RequestUploadUrlBody.safeParse(req.body);
@@ -22,8 +27,16 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
 
   try {
     const { name, size, contentType } = parsed.data;
+    if (!isAllowedDeclaredType(contentType)) {
+      res.status(415).json({ error: "Only image and video uploads are allowed" });
+      return;
+    }
     if (size > MAX_UPLOAD_BYTES) {
       res.status(413).json({ error: "File too large" });
+      return;
+    }
+    if (!consumeUploadQuota(viewerKey(res))) {
+      res.status(429).json({ error: "Too many uploads, try again later" });
       return;
     }
 
@@ -62,7 +75,7 @@ router.put(
         return;
       }
       const status = typeof error === "object" && error && "status" in error ? Number(error.status) : 500;
-      if (status === 400 || status === 413) {
+      if (status === 400 || status === 413 || status === 415) {
         res.status(status).json({ error: error instanceof Error ? error.message : "Upload failed" });
         return;
       }
@@ -82,8 +95,10 @@ router.get("/storage/public-objects/*filePath", async (req: Request, res: Respon
       return;
     }
 
-    res.setHeader("Content-Type", file.contentType);
-    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Disposition", "attachment");
+    res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Content-Length", String(file.data.byteLength));
     res.end(file.data);
   } catch (error) {
@@ -99,9 +114,16 @@ router.get("/storage/objects/*path", async (req: Request, res: Response) => {
     const objectPath = `/objects/${wildcardPath}`;
     const objectFile = await objectStorageService.getObjectEntity(objectPath);
 
-    res.setHeader("Content-Type", objectFile.contentType);
-    res.setHeader("Cache-Control", "private, max-age=3600");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Content-Length", String(objectFile.byteSize));
+    if (objectFile.safeInline) {
+      res.setHeader("Content-Type", objectFile.contentType);
+      res.setHeader("Content-Disposition", "inline");
+    } else {
+      res.setHeader("Content-Type", "application/octet-stream");
+      res.setHeader("Content-Disposition", "attachment");
+    }
     res.end(objectFile.data);
   } catch (error) {
     if (error instanceof ObjectNotFoundError) {
