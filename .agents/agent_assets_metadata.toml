@@ -1,0 +1,20 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "uxPCpZwDSijrRtDik2j7j"
+uri = "file://artifacts/pony-riding/src/assets/images/default-pony.png"
+type = "image"
+title = "default pony avatar"
+
+[[generated]]
+id = "Rk0_2w8L3kt1ze6UrtjMv"
+uri = "file://artifacts/pony-riding/src/assets/images/hero-bg.png"
+type = "image"
+title = "hero background for fell pony"
+
+[[generated]]
+id = "fO3ryArmyHdjehEPNmmnT"
+uri = "file://artifacts/pony-mobile/assets/images/icon.png"
+type = "image"
+title = "generated_image"

@@ -1,0 +1,1 @@
+- [Reference content strategy](reference-content.md) — which yard reference libraries are DB-backed vs static frontend, and how to seed prod.

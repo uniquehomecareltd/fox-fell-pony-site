@@ -1,0 +1,2597 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Fox Fell Pony Riding API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: ponies
+    description: Pony management
+  - name: bookings
+    description: Ride bookings
+  - name: riders
+    description: Rider profiles
+  - name: dashboard
+    description: Dashboard summaries
+  - name: dressage
+    description: Dressage tests and practice sessions
+  - name: showing
+    description: Shows and showing practice
+  - name: bridleways
+    description: Local bridleways and rides
+  - name: pony-health
+    description: Pony health and wellbeing records
+  - name: Storage
+    description: Object storage upload and serving endpoints.
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /ponies:
+    get:
+      operationId: listPonies
+      tags: [ponies]
+      summary: List all ponies
+      parameters:
+        - name: available
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of ponies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pony"
+    post:
+      operationId: createPony
+      tags: [ponies]
+      summary: Add a new pony
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PonyInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pony"
+
+  /ponies/{id}:
+    get:
+      operationId: getPony
+      tags: [ponies]
+      summary: Get a pony by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pony details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pony"
+        "404":
+          description: Not found
+    patch:
+      operationId: updatePony
+      tags: [ponies]
+      summary: Update a pony
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PonyUpdate"
+      responses:
+        "200":
+          description: Updated pony
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pony"
+    delete:
+      operationId: deletePony
+      tags: [ponies]
+      summary: Remove a pony
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /riders:
+    get:
+      operationId: listRiders
+      tags: [riders]
+      summary: List all riders
+      responses:
+        "200":
+          description: List of riders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Rider"
+    post:
+      operationId: createRider
+      tags: [riders]
+      summary: Register a new rider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RiderInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rider"
+
+  /riders/{id}:
+    get:
+      operationId: getRider
+      tags: [riders]
+      summary: Get a rider by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rider details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rider"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateRider
+      tags: [riders]
+      summary: Update a rider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RiderUpdate"
+      responses:
+        "200":
+          description: Updated rider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rider"
+    delete:
+      operationId: deleteRider
+      tags: [riders]
+      summary: Remove a rider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List bookings
+      parameters:
+        - name: riderId
+          in: query
+          schema:
+            type: integer
+        - name: poniesId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [upcoming, completed, cancelled]
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Book a ride
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+      responses:
+        "201":
+          description: Booking confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get a booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBooking
+      tags: [bookings]
+      summary: Update or cancel a booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingUpdate"
+      responses:
+        "200":
+          description: Updated booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+    delete:
+      operationId: deleteBooking
+      tags: [bookings]
+      summary: Delete a booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/upcoming:
+    get:
+      operationId: getUpcomingBookings
+      tags: [dashboard]
+      summary: Get upcoming bookings (next 7 days)
+      responses:
+        "200":
+          description: Upcoming bookings with pony and rider details
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookingDetail"
+
+  /dashboard/popular-ponies:
+    get:
+      operationId: getPopularPonies
+      tags: [dashboard]
+      summary: Get most booked ponies
+      responses:
+        "200":
+          description: Ponies with booking count
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PonyStats"
+
+
+  /dressage/tests:
+    get:
+      operationId: listDressageTests
+      tags: [dressage]
+      summary: List all dressage tests
+      responses:
+        "200":
+          description: List of dressage tests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DressageTest"
+    post:
+      operationId: createDressageTest
+      tags: [dressage]
+      summary: Create a dressage test
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DressageTestInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DressageTest"
+
+  /dressage/tests/{id}:
+    get:
+      operationId: getDressageTest
+      tags: [dressage]
+      summary: Get a dressage test with its full movement sheet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Test with movements
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DressageTestWithMovements"
+        "404":
+          description: Not found
+
+  /dressage/sessions:
+    get:
+      operationId: listDressageSessions
+      tags: [dressage]
+      summary: List dressage practice sessions
+      parameters:
+        - name: riderId
+          in: query
+          schema:
+            type: integer
+        - name: ponyId
+          in: query
+          schema:
+            type: integer
+        - name: testId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DressageSessionDetail"
+    post:
+      operationId: createDressageSession
+      tags: [dressage]
+      summary: Log a dressage practice session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DressageSessionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DressageSessionDetail"
+
+  /dressage/sessions/{id}:
+    delete:
+      operationId: deleteDressageSession
+      tags: [dressage]
+      summary: Delete a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /shows:
+    get:
+      operationId: listShows
+      tags: [showing]
+      summary: List all shows
+      responses:
+        "200":
+          description: List of shows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Show"
+    post:
+      operationId: createShow
+      tags: [showing]
+      summary: Add a show
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShowInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Show"
+
+  /shows/{id}:
+    patch:
+      operationId: updateShow
+      tags: [showing]
+      summary: Update a show
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShowInput"
+      responses:
+        "200":
+          description: Updated show
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Show"
+    delete:
+      operationId: deleteShow
+      tags: [showing]
+      summary: Delete a show
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /showing/sessions:
+    get:
+      operationId: listShowingSessions
+      tags: [showing]
+      summary: List showing practice sessions
+      parameters:
+        - name: ponyId
+          in: query
+          schema:
+            type: integer
+        - name: showId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShowingSessionDetail"
+    post:
+      operationId: createShowingSession
+      tags: [showing]
+      summary: Log a showing practice session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShowingSessionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowingSessionDetail"
+
+  /showing/sessions/{id}:
+    delete:
+      operationId: deleteShowingSession
+      tags: [showing]
+      summary: Delete a showing session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /bridleways:
+    get:
+      operationId: listBridleways
+      tags: [bridleways]
+      summary: List all bridleways
+      responses:
+        "200":
+          description: List of bridleways
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bridleway"
+    post:
+      operationId: createBridleway
+      tags: [bridleways]
+      summary: Add a bridleway
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BridlewayInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bridleway"
+
+  /bridleways/{id}:
+    get:
+      operationId: getBridleway
+      tags: [bridleways]
+      summary: Get a bridleway with its ride history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bridleway detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bridleway"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteBridleway
+      tags: [bridleways]
+      summary: Delete a bridleway
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /bridleways/rides:
+    get:
+      operationId: listBridlewayRides
+      tags: [bridleways]
+      summary: List all bridleway rides
+      parameters:
+        - name: bridlewayId
+          in: query
+          schema:
+            type: integer
+        - name: ponyId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of rides
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BridlewayRideDetail"
+    post:
+      operationId: createBridlewayRide
+      tags: [bridleways]
+      summary: Log a bridleway ride
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BridlewayRideInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BridlewayRideDetail"
+
+  /bridleways/rides/{id}:
+    delete:
+      operationId: deleteBridlewayRide
+      tags: [bridleways]
+      summary: Delete a ride log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /health-records:
+    get:
+      operationId: listHealthRecords
+      tags: [pony-health]
+      summary: List health records
+      parameters:
+        - name: ponyId
+          in: query
+          schema:
+            type: integer
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [vet, farrier, vaccination, worming, dental, weight_check, other]
+      responses:
+        "200":
+          description: List of health records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HealthRecord"
+    post:
+      operationId: createHealthRecord
+      tags: [pony-health]
+      summary: Add a health record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthRecordInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthRecord"
+
+  /health-records/{id}:
+    patch:
+      operationId: updateHealthRecord
+      tags: [pony-health]
+      summary: Update a health record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthRecordInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthRecord"
+    delete:
+      operationId: deleteHealthRecord
+      tags: [pony-health]
+      summary: Delete a health record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+
+  /yard-events:
+    get:
+      operationId: listYardEvents
+      tags: [yard]
+      summary: List yard cover events
+      responses:
+        "200":
+          description: List of yard events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/YardEvent"
+    post:
+      operationId: createYardEvent
+      tags: [yard]
+      summary: Create a yard cover event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/YardEventInput"
+      responses:
+        "201":
+          description: Yard event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YardEvent"
+
+  /yard-events/{id}:
+    delete:
+      operationId: deleteYardEvent
+      tags: [yard]
+      summary: Delete a yard cover event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /activities:
+    get:
+      operationId: listActivities
+      tags: [activities]
+      summary: List activity logs
+      parameters:
+        - name: riderId
+          in: query
+          schema:
+            type: integer
+        - name: ponyId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityDetail"
+    post:
+      operationId: createActivity
+      tags: [activities]
+      summary: Log a riding activity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityInput"
+      responses:
+        "201":
+          description: Activity logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityDetail"
+
+  /activities/{id}:
+    get:
+      operationId: getActivity
+      tags: [activities]
+      summary: Get an activity by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activity details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateActivity
+      tags: [activities]
+      summary: Update an activity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityUpdate"
+      responses:
+        "200":
+          description: Updated activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityDetail"
+    delete:
+      operationId: deleteActivity
+      tags: [activities]
+      summary: Delete an activity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /video-feedback:
+    get:
+      operationId: listVideoFeedback
+      tags: [video-feedback]
+      summary: List feedback comments for a video
+      parameters:
+        - name: entityType
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [dressage_session, showing_session, activity, schooling_plan]
+        - name: entityId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of feedback comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VideoFeedback"
+    post:
+      operationId: createVideoFeedback
+      tags: [video-feedback]
+      summary: Add a feedback comment to a video
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoFeedbackInput"
+      responses:
+        "201":
+          description: Feedback added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoFeedback"
+
+  /video-feedback/{id}:
+    delete:
+      operationId: deleteVideoFeedback
+      tags: [video-feedback]
+      summary: Delete a feedback comment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /schooling-plans:
+    get:
+      operationId: listSchoolingPlans
+      tags: [schooling-plans]
+      summary: List schooling plans
+      parameters:
+        - name: riderId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of schooling plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SchoolingPlanDetail"
+    post:
+      operationId: createSchoolingPlan
+      tags: [schooling-plans]
+      summary: Create a schooling plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchoolingPlanInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolingPlanDetail"
+
+  /schooling-plans/{id}:
+    get:
+      operationId: getSchoolingPlan
+      tags: [schooling-plans]
+      summary: Get a schooling plan by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Schooling plan details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolingPlanDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateSchoolingPlan
+      tags: [schooling-plans]
+      summary: Update a schooling plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchoolingPlanUpdate"
+      responses:
+        "200":
+          description: Updated plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolingPlanDetail"
+    delete:
+      operationId: deleteSchoolingPlan
+      tags: [schooling-plans]
+      summary: Delete a schooling plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /schooling-plans/{id}/items:
+    post:
+      operationId: addSchoolingPlanItem
+      tags: [schooling-plans]
+      summary: Add an item to a schooling plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchoolingPlanItemInput"
+      responses:
+        "201":
+          description: Item added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolingPlanItem"
+
+  /schooling-plans/{planId}/items/{itemId}:
+    patch:
+      operationId: updateSchoolingPlanItem
+      tags: [schooling-plans]
+      summary: Toggle or update a checklist item
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchoolingPlanItemUpdate"
+      responses:
+        "200":
+          description: Updated item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolingPlanItem"
+    delete:
+      operationId: deleteSchoolingPlanItem
+      tags: [schooling-plans]
+      summary: Remove a checklist item
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /showing-plans:
+    get:
+      operationId: listShowingPlans
+      tags: [showing-plans]
+      summary: List showing plans
+      parameters:
+        - name: riderId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of showing plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShowingPlanDetail"
+    post:
+      operationId: createShowingPlan
+      tags: [showing-plans]
+      summary: Create a showing plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShowingPlanInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowingPlanDetail"
+
+  /showing-plans/{id}:
+    get:
+      operationId: getShowingPlan
+      tags: [showing-plans]
+      summary: Get a showing plan by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Showing plan details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowingPlanDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateShowingPlan
+      tags: [showing-plans]
+      summary: Update a showing plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShowingPlanUpdate"
+      responses:
+        "200":
+          description: Updated plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShowingPlanDetail"
+    delete:
+      operationId: deleteShowingPlan
+      tags: [showing-plans]
+      summary: Delete a showing plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /dressage-targets:
+    get:
+      operationId: listDressageTargets
+      tags: [dressage-targets]
+      summary: List dressage test targets
+      parameters:
+        - name: riderId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of dressage targets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DressageTargetDetail"
+    post:
+      operationId: createDressageTarget
+      tags: [dressage-targets]
+      summary: Create a dressage test target
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DressageTargetInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DressageTargetDetail"
+
+  /dressage-targets/{id}:
+    get:
+      operationId: getDressageTarget
+      tags: [dressage-targets]
+      summary: Get a dressage target by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dressage target details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DressageTargetDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateDressageTarget
+      tags: [dressage-targets]
+      summary: Update a dressage target
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DressageTargetUpdate"
+      responses:
+        "200":
+          description: Updated target
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DressageTargetDetail"
+    delete:
+      operationId: deleteDressageTarget
+      tags: [dressage-targets]
+      summary: Delete a dressage target
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      description: |
+        Returns a presigned GCS URL for direct upload. The client sends JSON
+        metadata here, then uploads the file directly to the returned URL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        '200':
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '400':
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Failed to generate upload URL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /storage/public-objects/{filePath}:
+    get:
+      tags: [Storage]
+      operationId: getPublicObject
+      summary: Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+      parameters:
+        - name: filePath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Object content streamed.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: File not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve an object entity from PRIVATE_OBJECT_DIR
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Object content streamed.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Object not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Pony:
+      type: object
+      required: [id, name, breed, age, color, difficulty, isAvailable, imageUrl]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        breed:
+          type: string
+        age:
+          type: integer
+        color:
+          type: string
+        difficulty:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        isAvailable:
+          type: boolean
+        imageUrl:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        heightHands:
+          type: ["number", "null"]
+        feedMorning:
+          type: ["string", "null"]
+        feedEvening:
+          type: ["string", "null"]
+        feedHay:
+          type: ["string", "null"]
+        feedSupplements:
+          type: ["string", "null"]
+
+    PonyInput:
+      type: object
+      required: [name, breed, age, color, difficulty]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        breed:
+          type: string
+        age:
+          type: integer
+        color:
+          type: string
+        difficulty:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        isAvailable:
+          type: boolean
+        imageUrl:
+          type: string
+        description:
+          type: string
+        heightHands:
+          type: number
+        feedMorning:
+          type: string
+        feedEvening:
+          type: string
+        feedHay:
+          type: string
+        feedSupplements:
+          type: string
+
+    PonyUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        breed:
+          type: string
+        age:
+          type: integer
+        color:
+          type: string
+        difficulty:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        isAvailable:
+          type: boolean
+        imageUrl:
+          type: string
+        description:
+          type: string
+        heightHands:
+          type: number
+        feedMorning:
+          type: string
+        feedEvening:
+          type: string
+        feedHay:
+          type: string
+        feedSupplements:
+          type: string
+
+    Rider:
+      type: object
+      required: [id, name, experienceLevel, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: ["string", "null"]
+        experienceLevel:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        totalRides:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    RiderInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        phone:
+          type: string
+        experienceLevel:
+          type: string
+          enum: [beginner, intermediate, advanced]
+
+    RiderUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        experienceLevel:
+          type: string
+          enum: [beginner, intermediate, advanced]
+
+    Booking:
+      type: object
+      required: [id, riderId, ponyId, date, timeSlot, durationMinutes, status, priceGbp, createdAt]
+      properties:
+        id:
+          type: integer
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        date:
+          type: string
+          format: date
+        timeSlot:
+          type: string
+        durationMinutes:
+          type: integer
+        status:
+          type: string
+          enum: [upcoming, completed, cancelled]
+        priceGbp:
+          type: number
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    BookingInput:
+      type: object
+      required: [riderId, ponyId, date, timeSlot, durationMinutes]
+      properties:
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        date:
+          type: string
+          format: date
+        timeSlot:
+          type: string
+        durationMinutes:
+          type: integer
+          enum: [30, 60, 90]
+        notes:
+          type: string
+
+    BookingUpdate:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        timeSlot:
+          type: string
+        durationMinutes:
+          type: integer
+        status:
+          type: string
+          enum: [upcoming, completed, cancelled]
+        notes:
+          type: string
+
+    BookingDetail:
+      type: object
+      required: [id, date, timeSlot, durationMinutes, status, priceGbp, pony, rider]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        timeSlot:
+          type: string
+        durationMinutes:
+          type: integer
+        status:
+          type: string
+          enum: [upcoming, completed, cancelled]
+        priceGbp:
+          type: number
+        notes:
+          type: ["string", "null"]
+        pony:
+          $ref: "#/components/schemas/Pony"
+        rider:
+          $ref: "#/components/schemas/Rider"
+
+    PonyStats:
+      type: object
+      required: [pony, totalBookings, completedRides]
+      properties:
+        pony:
+          $ref: "#/components/schemas/Pony"
+        totalBookings:
+          type: integer
+        completedRides:
+          type: integer
+
+    DashboardSummary:
+      type: object
+      required: [totalPonies, availablePonies, totalRiders, totalBookings, upcomingBookings, completedRides, cancelledBookings]
+      properties:
+        totalPonies:
+          type: integer
+        availablePonies:
+          type: integer
+        totalRiders:
+          type: integer
+        totalBookings:
+          type: integer
+        upcomingBookings:
+          type: integer
+        completedRides:
+          type: integer
+        cancelledBookings:
+          type: integer
+
+    DressageTest:
+      type: object
+      required: [id, name, level, totalMovements, maxScore, movementCount]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        level:
+          type: string
+          enum: [preliminary, novice, elementary, medium, advanced]
+        description:
+          type: ["string", "null"]
+        totalMovements:
+          type: integer
+        maxScore:
+          type: integer
+        movementCount:
+          type: integer
+          description: Number of individual movements that have been entered for this test
+
+    DressageTestInput:
+      type: object
+      required: [name, level]
+      properties:
+        name:
+          type: string
+        level:
+          type: string
+          enum: [preliminary, novice, elementary, medium, advanced]
+        description:
+          type: string
+        totalMovements:
+          type: integer
+        maxScore:
+          type: integer
+
+    DressageTestMovement:
+      type: object
+      required: [id, testId, orderIndex, marker, instruction, maxMarks, coefficient]
+      properties:
+        id:
+          type: integer
+        testId:
+          type: integer
+        orderIndex:
+          type: integer
+        marker:
+          type: string
+        instruction:
+          type: string
+        maxMarks:
+          type: integer
+        coefficient:
+          type: integer
+        directive:
+          type: ["string", "null"]
+
+    DressageTestWithMovements:
+      allOf:
+        - $ref: "#/components/schemas/DressageTest"
+        - type: object
+          required: [movements]
+          properties:
+            movements:
+              type: array
+              items:
+                $ref: "#/components/schemas/DressageTestMovement"
+
+    DressageSession:
+      type: object
+      required: [id, riderId, ponyId, testId, date, score, maxScore, percentage, createdAt]
+      properties:
+        id:
+          type: integer
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        testId:
+          type: integer
+        date:
+          type: string
+          format: date
+        score:
+          type: number
+        maxScore:
+          type: integer
+        percentage:
+          type: number
+        judgeComments:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        videoUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    DressageSessionDetail:
+      type: object
+      required: [id, date, score, maxScore, percentage, test, pony, rider]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        score:
+          type: number
+        maxScore:
+          type: integer
+        percentage:
+          type: number
+        judgeComments:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        videoUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        test:
+          $ref: "#/components/schemas/DressageTest"
+        pony:
+          $ref: "#/components/schemas/Pony"
+        rider:
+          $ref: "#/components/schemas/Rider"
+
+    DressageSessionInput:
+      type: object
+      required: [riderId, ponyId, testId, date, score, maxScore]
+      properties:
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        testId:
+          type: integer
+        date:
+          type: string
+          format: date
+        score:
+          type: number
+        maxScore:
+          type: integer
+        judgeComments:
+          type: string
+        notes:
+          type: string
+        videoUrl:
+          type: string
+
+    Show:
+      type: object
+      required: [id, name, venue, date, type, isNcpaQualifier, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        venue:
+          type: string
+        date:
+          type: string
+          format: date
+        type:
+          type: string
+          enum: [local, county, national]
+        isNcpaQualifier:
+          type: boolean
+        distanceMiles:
+          type: ["number", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    ShowInput:
+      type: object
+      required: [name, venue, date]
+      properties:
+        name:
+          type: string
+        venue:
+          type: string
+        date:
+          type: string
+          format: date
+        type:
+          type: string
+          enum: [local, county, national]
+        isNcpaQualifier:
+          type: boolean
+        distanceMiles:
+          type: number
+        notes:
+          type: string
+
+    ShowingSession:
+      type: object
+      required: [id, ponyId, className, category, date, createdAt]
+      properties:
+        id:
+          type: integer
+        ponyId:
+          type: integer
+        riderId:
+          type: ["integer", "null"]
+        showId:
+          type: ["integer", "null"]
+        className:
+          type: string
+        category:
+          type: string
+          enum: [mountain_moorland, working_hunter, hack, in_hand, lead_rein, open]
+        date:
+          type: string
+          format: date
+        placement:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        judgeFeedback:
+          type: ["string", "null"]
+        videoUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    ShowingSessionDetail:
+      type: object
+      required: [id, className, category, date, createdAt, pony]
+      properties:
+        id:
+          type: integer
+        className:
+          type: string
+        category:
+          type: string
+          enum: [mountain_moorland, working_hunter, hack, in_hand, lead_rein, open]
+        date:
+          type: string
+          format: date
+        placement:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        judgeFeedback:
+          type: ["string", "null"]
+        videoUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        pony:
+          $ref: "#/components/schemas/Pony"
+        rider:
+          anyOf:
+            - $ref: "#/components/schemas/Rider"
+            - type: "null"
+        show:
+          anyOf:
+            - $ref: "#/components/schemas/Show"
+            - type: "null"
+
+    ShowingSessionInput:
+      type: object
+      required: [ponyId, className, category, date]
+      properties:
+        ponyId:
+          type: integer
+        riderId:
+          type: integer
+        showId:
+          type: integer
+        className:
+          type: string
+        category:
+          type: string
+          enum: [mountain_moorland, working_hunter, hack, in_hand, lead_rein, open]
+        date:
+          type: string
+          format: date
+        placement:
+          type: integer
+        notes:
+          type: string
+        judgeFeedback:
+          type: string
+        videoUrl:
+          type: string
+
+    Bridleway:
+      type: object
+      required: [id, name, distanceKm, terrain, difficulty]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        distanceKm:
+          type: number
+        terrain:
+          type: string
+          enum: [moorland, woodland, lane, mixed, riverside]
+        difficulty:
+          type: string
+          enum: [easy, moderate, challenging]
+        description:
+          type: ["string", "null"]
+        startLocation:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    BridlewayInput:
+      type: object
+      required: [name, distanceKm, terrain, difficulty]
+      properties:
+        name:
+          type: string
+        distanceKm:
+          type: number
+        terrain:
+          type: string
+          enum: [moorland, woodland, lane, mixed, riverside]
+        difficulty:
+          type: string
+          enum: [easy, moderate, challenging]
+        description:
+          type: string
+        startLocation:
+          type: string
+        notes:
+          type: string
+
+    BridlewayRide:
+      type: object
+      required: [id, bridlewayId, ponyId, date, createdAt]
+      properties:
+        id:
+          type: integer
+        bridlewayId:
+          type: integer
+        ponyId:
+          type: integer
+        riderId:
+          type: ["integer", "null"]
+        date:
+          type: string
+          format: date
+        conditions:
+          type: ["string", "null"]
+          enum: [excellent, good, fair, poor]
+        durationMinutes:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    BridlewayRideDetail:
+      type: object
+      required: [id, date, createdAt, bridleway, pony]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        conditions:
+          type: ["string", "null"]
+          enum: [excellent, good, fair, poor]
+        durationMinutes:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        bridleway:
+          $ref: "#/components/schemas/Bridleway"
+        pony:
+          $ref: "#/components/schemas/Pony"
+        rider:
+          anyOf:
+            - $ref: "#/components/schemas/Rider"
+            - type: "null"
+
+    BridlewayRideInput:
+      type: object
+      required: [bridlewayId, ponyId, date]
+      properties:
+        bridlewayId:
+          type: integer
+        ponyId:
+          type: integer
+        riderId:
+          type: integer
+        date:
+          type: string
+          format: date
+        conditions:
+          type: string
+          enum: [excellent, good, fair, poor]
+        durationMinutes:
+          type: integer
+        notes:
+          type: string
+
+    HealthRecord:
+      type: object
+      required: [id, ponyId, date, type, title, createdAt]
+      properties:
+        id:
+          type: integer
+        ponyId:
+          type: integer
+        date:
+          type: string
+          format: date
+        type:
+          type: string
+          enum: [vet, farrier, vaccination, worming, dental, weight_check, other]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        performedBy:
+          type: ["string", "null"]
+        nextDueDate:
+          type: ["string", "null"]
+          format: date
+        weightKg:
+          type: ["number", "null"]
+        conditionScore:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    HealthRecordInput:
+      type: object
+      required: [ponyId, date, type, title]
+      properties:
+        ponyId:
+          type: integer
+        date:
+          type: string
+          format: date
+        type:
+          type: string
+          enum: [vet, farrier, vaccination, worming, dental, weight_check, other]
+        title:
+          type: string
+        description:
+          type: string
+        performedBy:
+          type: string
+        nextDueDate:
+          type: string
+          format: date
+        weightKg:
+          type: number
+        conditionScore:
+          type: integer
+    ActivityDetail:
+      type: object
+      required: [id, riderId, ponyId, date, activityType, createdAt]
+      properties:
+        id:
+          type: integer
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        date:
+          type: string
+          format: date
+        activityType:
+          type: string
+          enum: [Hacking, Schooling, Lunging, Groundwork, "Trail Ride", "Competition Prep"]
+        durationMinutes:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        videoUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        rider:
+          $ref: "#/components/schemas/Rider"
+        pony:
+          $ref: "#/components/schemas/Pony"
+
+    ActivityInput:
+      type: object
+      required: [riderId, ponyId, date, activityType]
+      properties:
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        date:
+          type: string
+          format: date
+        activityType:
+          type: string
+          enum: [Hacking, Schooling, Lunging, Groundwork, "Trail Ride", "Competition Prep"]
+        durationMinutes:
+          type: integer
+        notes:
+          type: string
+        videoUrl:
+          type: string
+
+    ActivityUpdate:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        activityType:
+          type: string
+          enum: [Hacking, Schooling, Lunging, Groundwork, "Trail Ride", "Competition Prep"]
+        durationMinutes:
+          type: integer
+        notes:
+          type: string
+        videoUrl:
+          type: string
+
+    VideoFeedback:
+      type: object
+      required: [id, entityType, entityId, comment, createdAt]
+      properties:
+        id:
+          type: integer
+        entityType:
+          type: string
+          enum: [dressage_session, showing_session, activity, schooling_plan]
+        entityId:
+          type: integer
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    VideoFeedbackInput:
+      type: object
+      required: [entityType, entityId, comment]
+      properties:
+        entityType:
+          type: string
+          enum: [dressage_session, showing_session, activity, schooling_plan]
+        entityId:
+          type: integer
+        comment:
+          type: string
+
+    SchoolingPlanItem:
+      type: object
+      required: [id, planId, description, isComplete]
+      properties:
+        id:
+          type: integer
+        planId:
+          type: integer
+        description:
+          type: string
+        isComplete:
+          type: boolean
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+
+    SchoolingPlanDetail:
+      type: object
+      required: [id, riderId, ponyId, title, createdAt, items]
+      properties:
+        id:
+          type: integer
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        title:
+          type: string
+        goals:
+          type: ["string", "null"]
+        videoUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SchoolingPlanItem"
+        rider:
+          $ref: "#/components/schemas/Rider"
+        pony:
+          $ref: "#/components/schemas/Pony"
+
+    SchoolingPlanInput:
+      type: object
+      required: [riderId, ponyId, title]
+      properties:
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        title:
+          type: string
+        goals:
+          type: string
+        videoUrl:
+          type: string
+
+    SchoolingPlanUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        goals:
+          type: string
+        videoUrl:
+          type: string
+
+    SchoolingPlanItemInput:
+      type: object
+      required: [description]
+      properties:
+        description:
+          type: string
+
+    SchoolingPlanItemUpdate:
+      type: object
+      properties:
+        description:
+          type: string
+        isComplete:
+          type: boolean
+
+    ShowingPlanDetail:
+      type: object
+      required: [id, riderId, ponyId, targetShow, className, category, status, createdAt]
+      properties:
+        id:
+          type: integer
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        targetShow:
+          type: string
+        className:
+          type: string
+        category:
+          type: string
+          enum: [mountain_moorland, working_hunter, hack, in_hand, lead_rein, open]
+        targetDate:
+          type: ["string", "null"]
+          format: date
+        goals:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [planned, entered, completed]
+        createdAt:
+          type: string
+          format: date-time
+        rider:
+          $ref: "#/components/schemas/Rider"
+        pony:
+          $ref: "#/components/schemas/Pony"
+
+    ShowingPlanInput:
+      type: object
+      required: [riderId, ponyId, targetShow, className, category]
+      properties:
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        targetShow:
+          type: string
+        className:
+          type: string
+        category:
+          type: string
+          enum: [mountain_moorland, working_hunter, hack, in_hand, lead_rein, open]
+        targetDate:
+          type: string
+          format: date
+        goals:
+          type: string
+        status:
+          type: string
+          enum: [planned, entered, completed]
+
+    ShowingPlanUpdate:
+      type: object
+      properties:
+        targetShow:
+          type: string
+        className:
+          type: string
+        category:
+          type: string
+          enum: [mountain_moorland, working_hunter, hack, in_hand, lead_rein, open]
+        targetDate:
+          type: ["string", "null"]
+          format: date
+        goals:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [planned, entered, completed]
+
+    DressageTargetDetail:
+      type: object
+      required: [id, riderId, ponyId, testId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        testId:
+          type: integer
+        targetDate:
+          type: ["string", "null"]
+          format: date
+        targetPercentage:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [working, achieved]
+        createdAt:
+          type: string
+          format: date-time
+        rider:
+          $ref: "#/components/schemas/Rider"
+        pony:
+          $ref: "#/components/schemas/Pony"
+        test:
+          $ref: "#/components/schemas/DressageTest"
+
+    DressageTargetInput:
+      type: object
+      required: [riderId, ponyId, testId]
+      properties:
+        riderId:
+          type: integer
+        ponyId:
+          type: integer
+        testId:
+          type: integer
+        targetDate:
+          type: string
+          format: date
+        targetPercentage:
+          type: number
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [working, achieved]
+
+    DressageTargetUpdate:
+      type: object
+      properties:
+        testId:
+          type: integer
+        targetDate:
+          type: ["string", "null"]
+          format: date
+        targetPercentage:
+          type: ["number", "null"]
+        notes:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [working, achieved]
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Original file name.
+        size:
+          type: integer
+          minimum: 1
+          description: File size in bytes.
+        contentType:
+          type: string
+          minLength: 1
+          description: MIME type of the file.
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+          description: Presigned GCS URL for PUT upload.
+        objectPath:
+          type: string
+          description: Normalized object path. Store this in your database.
+        metadata:
+          $ref: '#/components/schemas/UploadUrlRequest'
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    YardEvent:
+      type: object
+      required: [id, date, coveredBy, createdAt]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        coveredBy:
+          type: string
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    YardEventInput:
+      type: object
+      required: [date, coveredBy]
+      properties:
+        date:
+          type: string
+          format: date
+        coveredBy:
+          type: string
+        notes:
+          type: string
+
