@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import { poniesTable, ridersTable, bookingsTable } from "../../lib/db/src/schema/index.js";
+import { poniesTable, ridersTable, bookingsTable } from "@workspace/db";
 
 const { Pool } = pg;
 
@@ -41,22 +41,18 @@ async function seed() {
   await db.insert(ridersTable).values([
     {
       name: "Michelle",
-      email: "michelle@foxfell.co.uk",
       experienceLevel: "advanced",
     },
     {
       name: "Lauren",
-      email: "lauren@foxfell.co.uk",
       experienceLevel: "intermediate",
     },
     {
       name: "Emma",
-      email: "emma@foxfell.co.uk",
       experienceLevel: "intermediate",
     },
     {
       name: "Chris",
-      email: "chris@foxfell.co.uk",
       experienceLevel: "beginner",
     },
   ]);

@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { Shell } from "@/components/layout/shell";
-import { useGetPony, useUpdatePony, useListHealthRecords } from "@workspace/api-client-react";
+import { useGetPony, useUpdatePony, useListHealthRecords, getGetPonyQueryKey, getListPoniesQueryKey } from "@workspace/api-client-react";
 import type { HealthRecord } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,15 +24,24 @@ export default function PonyDetail() {
   const id = parseInt(params.id || "0");
   const { toast } = useToast();
 
+  const queryClient = useQueryClient();
   const { data: pony, isLoading } = useGetPony(id);
   const { data: healthRecords, isLoading: loadingHealth } = useListHealthRecords({ ponyId: id });
   const updatePony = useUpdatePony();
+
+  const refreshPony = () => {
+    void queryClient.invalidateQueries({ queryKey: getGetPonyQueryKey(id) });
+    void queryClient.invalidateQueries({ queryKey: getListPoniesQueryKey() });
+  };
 
   const photoInputRef = useRef<HTMLInputElement>(null);
   const { uploadFile: uploadPhoto, isUploading: photoUploading, progress: photoProgress } = useUpload({
     onSuccess: (resp) => {
       updatePony.mutate({ id, data: { imageUrl: `/api/storage${resp.objectPath}` } }, {
-        onSuccess: () => toast({ title: "Photo updated!" }),
+        onSuccess: () => {
+          refreshPony();
+          toast({ title: "Photo updated!" });
+        },
       });
     },
   });
@@ -91,7 +101,7 @@ export default function PonyDetail() {
         },
       },
       {
-        onSuccess: () => { toast({ title: "Profile updated!" }); setEditingProfile(false); },
+        onSuccess: () => { refreshPony(); toast({ title: "Profile updated!" }); setEditingProfile(false); },
         onError: () => toast({ title: "Failed to save changes.", variant: "destructive" }),
       }
     );
@@ -115,7 +125,7 @@ export default function PonyDetail() {
     updatePony.mutate(
       { id, data: { feedMorning: feedForm.feedMorning || undefined, feedEvening: feedForm.feedEvening || undefined, feedHay: feedForm.feedHay || undefined, feedSupplements: feedForm.feedSupplements || undefined } },
       {
-        onSuccess: () => { toast({ title: "Feeding routine saved!" }); setEditingFeeding(false); },
+        onSuccess: () => { refreshPony(); toast({ title: "Feeding routine saved!" }); setEditingFeeding(false); },
         onError: () => toast({ title: "Failed to save feeding routine.", variant: "destructive" }),
       }
     );
@@ -124,6 +134,7 @@ export default function PonyDetail() {
   const handleAvailabilityChange = (checked: boolean) => {
     updatePony.mutate({ id, data: { isAvailable: checked } }, {
       onSuccess: () => {
+        refreshPony();
         toast({
           title: "Status updated",
           description: `${pony?.name} is now ${checked ? 'available' : 'unavailable'} to ride.`,

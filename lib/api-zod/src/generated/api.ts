@@ -1720,7 +1720,7 @@ export const RequestUploadUrlBody = zod.object({
 
 
 export const RequestUploadUrlResponse = zod.object({
-  "uploadURL": zod.string().url().describe('Presigned GCS URL for PUT upload.'),
+  "uploadURL": zod.string().min(1).describe('Same-origin upload URL for PUT upload.'),
   "objectPath": zod.string().describe('Normalized object path. Store this in your database.'),
   "metadata": zod.object({
   "name": zod.string().min(1).describe('Original file name.'),

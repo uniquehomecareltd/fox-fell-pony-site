@@ -54,3 +54,5 @@ Thumbs.db
 !.env.example
 *.zip
 attached_assets/*.xlsx
+uploads/
+.pglite/

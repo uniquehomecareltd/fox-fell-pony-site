@@ -1,5 +1,6 @@
 import { Shell } from "@/components/layout/shell";
 import { useListBookings } from "@workspace/api-client-react";
+import type { BookingDetail } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +9,8 @@ import { CalendarDays, Plus, Clock, MapPin, Leaf, User } from "lucide-react";
 import { format, parseISO } from "date-fns";
 
 export default function Bookings() {
-  const { data: bookings, isLoading } = useListBookings();
+  const { data, isLoading } = useListBookings();
+  const bookings = data as BookingDetail[] | undefined;
 
   return (
     <Shell>

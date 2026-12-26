@@ -354,7 +354,7 @@ export default function Health() {
                         </div>
                         
                         <h3 className="font-semibold text-foreground text-lg mb-1">{record.title}</h3>
-                        {!selectedPony && <p className="text-sm text-secondary font-medium mb-3">{record.pony?.name}</p>}
+                        {!selectedPony && <p className="text-sm text-secondary font-medium mb-3">{ponies?.find((pony) => pony.id === record.ponyId)?.name}</p>}
                         
                         <p className="text-sm text-muted-foreground mb-4">{record.description}</p>
                         
